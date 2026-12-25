@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRO Detector | AI vs Human Text</title>
+<style>
+  :root{
+    --bg:#070a14; --panel:rgba(20,26,48,.55); --border:rgba(255,255,255,.09);
+    --text:#eef1fb; --muted:#8b93b0;
+    --violet:#8b5cf6; --cyan:#22d3ee; --pink:#f472b6;
+    --ok:#34d399; --warn:#fbbf24; --bad:#fb7185;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;
+  }
+
+  /* ---------- Animated background ---------- */
+  #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.45;z-index:0;pointer-events:none;animation:float 16s ease-in-out infinite}
+  .b1{width:460px;height:460px;background:var(--violet);top:-120px;left:-100px}
+  .b2{width:420px;height:420px;background:var(--cyan);bottom:-140px;right:-100px;animation-delay:-6s}
+  .b3{width:300px;height:300px;background:var(--pink);top:40%;left:45%;animation-delay:-11s;opacity:.25}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.08)}}
+
+  .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:34px 18px 28px}
+
+  /* ---------- Header ---------- */
+  header{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:30px}
+  .logo{display:flex;align-items:center;gap:14px;animation:drop .8s cubic-bezier(.2,.8,.2,1) both}
+  .logo svg{width:58px;height:58px;filter:drop-shadow(0 0 18px rgba(139,92,246,.6))}
+  .brand{font-size:clamp(34px,5vw,50px);font-weight:800;letter-spacing:-1px;
+    background:linear-gradient(90deg,#c4b5fd,var(--cyan),var(--pink));background-size:200% auto;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+  .brand span{font-weight:300}
+  @keyframes shine{to{background-position:200% center}}
+  @keyframes drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+  .tagline{color:var(--muted);margin-top:10px;font-size:15px;animation:fade .9s .2s both}
+  .chip{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.5px;padding:6px 14px;border-radius:99px;
+    background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.38);color:#ddd6fe;margin-bottom:14px;animation:fade .7s both}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}70%{box-shadow:0 0 0 10px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  .team{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px;animation:fade 1s .4s both}
+  .member{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;
+    background:rgba(255,255,255,.05);border:1px solid var(--border);font-size:13px;transition:transform .25s,border-color .25s}
+  .member:hover{transform:translateY(-3px);border-color:rgba(34,211,238,.5)}
+  .avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+  .team-label{font-size:12px;color:var(--muted);align-self:center;margin-right:4px;text-transform:uppercase;letter-spacing:1px}
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:24px;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 20px 60px rgba(0,0,0,.45);
+    animation:rise .8s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
+  .card:nth-child(2){animation-delay:.15s}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  .card::before{content:"";position:absolute;inset:0;border-radius:22px;padding:1px;pointer-events:none;
+    background:linear-gradient(140deg,rgba(139,92,246,.5),transparent 35%,transparent 65%,rgba(34,211,238,.4));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .card-head .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(139,92,246,.18)}
+  .card-head .ico svg{width:18px;height:18px;stroke:#c4b5fd}
+  .card-head h2{font-size:15px;font-weight:700;letter-spacing:.3px}
+  .card-head .step{margin-left:auto;font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+
+  /* ---------- Input ---------- */
+  .editor{position:relative;border-radius:16px;overflow:hidden}
+  textarea{
+    width:100%;min-height:300px;resize:vertical;display:block;background:rgba(3,6,16,.6);
+    border:1px solid var(--border);border-radius:16px;color:var(--text);padding:16px;
+    font-family:inherit;font-size:15px;line-height:1.7;outline:none;transition:border-color .25s,box-shadow .25s
+  }
+  textarea::placeholder{color:#5b6381}
+  textarea:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(139,92,246,.18),0 0 40px rgba(139,92,246,.15)}
+  .scan{position:absolute;left:0;right:0;height:90px;top:-90px;pointer-events:none;opacity:0;
+    background:linear-gradient(180deg,transparent,rgba(34,211,238,.35),transparent)}
+  .scan::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+  .editor.scanning .scan{opacity:1;animation:scanmove 1.4s ease-in-out infinite}
+  @keyframes scanmove{0%{top:-90px}100%{top:100%}}
+  .editor.scanning textarea{border-color:rgba(34,211,238,.6)}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+  .btn{font-family:inherit;border:0;border-radius:12px;padding:11px 16px;font-weight:600;font-size:13.5px;cursor:pointer;
+    color:#fff;display:inline-flex;align-items:center;gap:8px;transition:transform .2s,box-shadow .2s,background .2s;position:relative;overflow:hidden}
+  .btn svg{width:16px;height:16px}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .btn-primary{background:linear-gradient(120deg,var(--violet),var(--cyan));box-shadow:0 10px 30px rgba(139,92,246,.35)}
+  .btn-primary:hover{box-shadow:0 14px 40px rgba(34,211,238,.35)}
+  .btn-primary.wide{flex:1;justify-content:center;font-size:15px;padding:14px}
+  .btn-ghost{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-weight:500}
+  .btn-ghost:hover{background:rgba(255,255,255,.12)}
+  .btn-sm{padding:8px 12px;font-size:12.5px}
+  .btn-primary::after{content:"";position:absolute;top:0;left:-75%;width:50%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg)}
+  .btn-primary:hover::after{animation:sheen .9s}
+  @keyframes sheen{to{left:130%}}
+  .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+  .loading .spin{display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .meta{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .file-label{font-size:13px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;transition:.2s}
+  .file-label:hover{color:var(--text);background:rgba(255,255,255,.05)}
+  .file-label input{display:none}
+
+  /* ---------- Empty / hero art ---------- */
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:460px;color:var(--muted)}
+  .empty svg{width:220px;height:200px;margin-bottom:14px}
+  .empty h3{color:var(--text);font-size:18px;margin-bottom:6px}
+  .float{animation:bob 4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .radar{transform-origin:110px 100px;animation:sweep 3.2s linear infinite}
+  @keyframes sweep{to{transform:rotate(360deg)}}
+
+  /* ---------- Results ---------- */
+  .results{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+  .gauge-wrap{position:relative;width:220px;height:220px;margin:0 auto}
+  .gauge-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .track{stroke:rgba(255,255,255,.07)}
+  .prog{transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 10px currentColor)}
+  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge-center b{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+  .gauge-center small{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-top:2px}
+
+  .verdict{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;font-size:19px;font-weight:700;animation:fade .6s .5s both}
+  .verdict svg{width:24px;height:24px}
+  .sub{text-align:center;color:var(--muted);font-size:13px;margin-top:4px;animation:fade .6s .6s both}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+  .stat{background:rgba(3,6,16,.55);border:1px solid var(--border);border-radius:14px;padding:12px 6px;text-align:center;animation:rise .6s both}
+  .stat:nth-child(2){animation-delay:.08s}.stat:nth-child(3){animation-delay:.16s}.stat:nth-child(4){animation-delay:.24s}
+  .stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--muted)}
+
+  .feat{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+  .feat:first-of-type{border-top:0}
+  .feat .fi{flex:0 0 36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.05)}
+  .feat .fi svg{width:18px;height:18px;stroke:var(--cyan)}
+  .feat .body{flex:1;min-width:0}
+  .feat .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px;font-weight:600}
+  .feat .top em{font-style:normal;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+  .bar{height:7px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .feat small{color:var(--muted);font-size:12px;display:block;margin-top:5px;line-height:1.45}
+  .legend{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:8px}
+  .note{font-size:12px;color:var(--warn);margin-top:14px;text-align:center;padding:10px;background:rgba(251,191,36,.08);border-radius:12px}
+
+  /* ---------- Footer ---------- */
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:32px;line-height:1.7}
+  footer b{color:#c4b5fd;font-weight:600}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,120px);background:rgba(20,26,48,.95);border:1px solid var(--border);
+    padding:12px 18px;border-radius:14px;font-size:13px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .45s cubic-bezier(.2,.8,.2,1);z-index:10}
+  .toast.show{transform:translate(-50%,0)}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+  <header>
+    <div class="chip"><span class="dot"></span> NLP · Stylometric analysis · Runs in your browser</div>
+    <div class="logo">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 4 L56 13 V30 C56 45 46 55 32 60 C18 55 8 45 8 30 V13 Z" fill="url(#lg)" opacity=".95"/>
+        <path d="M32 4 L56 13 V30 C56 45 46 55 32 60 Z" fill="#fff" opacity=".08"/>
+        <rect x="20" y="20" width="24" height="3.5" rx="2" fill="#fff"/>
+        <rect x="20" y="28" width="18" height="3.5" rx="2" fill="#fff" opacity=".85"/>
+        <rect x="20" y="36" width="22" height="3.5" rx="2" fill="#fff" opacity=".7"/>
+        <rect x="8" y="30" width="48" height="2.5" fill="#fff" opacity=".9">
+          <animate attributeName="y" values="16;46;16" dur="2.6s" repeatCount="indefinite"/>
+        </rect>
+      </svg>
+      <div class="brand">PRO <span>Detector</span></div>
+    </div>
+    <p class="tagline">Is it written by a human or generated by AI? Find out in one click.</p>
+    <div class="team">
+      <span class="team-label">Built by</span>
+      <div class="member"><div class="avatar" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">A</div>Afzanali</div>
+      <div class="member"><div class="avatar" style="background:linear-gradient(135deg,#22d3ee,#0891b2)">H</div>Hajira</div>
+      <div class="member"><div class="avatar" style="background:linear-gradient(135deg,#f472b6,#be185d)">A</div>Amrtha</div>
+      <div class="member"><div class="avatar" style="background:linear-gradient(135deg,#fbbf24,#d97706)">D</div>Danish</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT -->
+    <section class="card">
+      <div class="card-head">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></div>
+        <h2>Paste your text</h2>
+        <span class="step">Step 1</span>
+      </div>
+
+      <div class="editor" id="editor">
+        <div class="scan"></div>
+        <textarea id="input" placeholder="Paste at least 20 words here. Essays, emails, posts, articles..."></textarea>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-ghost btn-sm" id="sampleHuman">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> Human sample</button>
+        <button class="btn btn-ghost btn-sm" id="sampleAI">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg> AI sample</button>
+        <label class="file-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          Upload .txt <input type="file" id="fileInput" accept=".txt">
+        </label>
+        <button class="btn btn-ghost btn-sm" id="clearBtn">Clear</button>
+        <span class="meta" id="wc">0 words</span>
+      </div>
+
+      <div class="toolbar" style="margin-top:16px">
+        <button class="btn btn-primary wide" id="analyzeBtn">
+          <span class="spin"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <span id="btnText">Analyze with PRO Detector</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="card" id="resultCard">
+      <div class="card-head">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div>
+        <h2>Detection report</h2>
+        <span class="step">Step 2</span>
+      </div>
+
+      <div id="emptyState" class="empty">
+        <svg viewBox="0 0 220 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="rg" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="110" cy="100" r="90" fill="url(#rg)"/>
+          <circle cx="110" cy="100" r="80" fill="none" stroke="rgba(139,92,246,.35)" stroke-dasharray="4 6"/>
+          <circle cx="110" cy="100" r="55" fill="none" stroke="rgba(34,211,238,.25)"/>
+          <g class="radar"><line x1="110" y1="100" x2="110" y2="20" stroke="#22d3ee" stroke-width="2" opacity=".8"/>
+            <path d="M110 100 L110 20 A80 80 0 0 1 178 60 Z" fill="#22d3ee" opacity=".12"/></g>
+          <g class="float">
+            <rect x="84" y="70" width="52" height="64" rx="8" fill="#1b2240" stroke="#8b5cf6" stroke-width="1.5"/>
+            <rect x="94" y="84" width="32" height="4" rx="2" fill="#8b5cf6" opacity=".8"/>
+            <rect x="94" y="94" width="26" height="4" rx="2" fill="#a78bfa" opacity=".6"/>
+            <rect x="94" y="104" width="30" height="4" rx="2" fill="#a78bfa" opacity=".5"/>
+            <circle cx="150" cy="58" r="14" fill="#34d399"/>
+            <path d="M143 58 l5 5 l9 -10" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <h3>Ready when you are</h3>
+        <p>Paste text on the left and press <b>Analyze</b>.</p>
+      </div>
+
+      <div id="results" class="results hidden"></div>
+    </section>
+  </div>
+
+  <footer>
+    <b>PRO Detector</b> · Built by Afzanali, Hajira, Amrtha &amp; Danish<br>
+    Heuristic NLP detector: an indication, not forensic proof. Short or heavily edited text is less reliable.<br>
+    Everything runs locally. Your text never leaves this page.
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Animated particle background ---------- */
+(function(){
+  const c = document.getElementById('bg'), x = c.getContext('2d');
+  let w, h, pts = [];
+  function resize(){ w = c.width = innerWidth; h = c.height = innerHeight;
+    pts = Array.from({length: Math.min(70, Math.floor(w*h/22000))}, () => ({
+      x: Math.random()*w, y: Math.random()*h, vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3 })); }
+  function frame(){
+    x.clearRect(0,0,w,h);
+    pts.forEach(p => { p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>w)p.vx*=-1; if(p.y<0||p.y>h)p.vy*=-1;
+      x.beginPath(); x.arc(p.x,p.y,1.4,0,Math.PI*2); x.fillStyle='rgba(196,181,253,.6)'; x.fill(); });
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.hypot(dx,dy);
+      if(d<120){ x.strokeStyle=`rgba(139,92,246,${.18*(1-d/120)})`; x.lineWidth=1;
+        x.beginPath(); x.moveTo(pts[i].x,pts[i].y); x.lineTo(pts[j].x,pts[j].y); x.stroke(); } }
+    requestAnimationFrame(frame);
+  }
+  addEventListener('resize', resize); resize(); frame();
+})();
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const clamp = (v, a=0, b=1) => Math.min(b, Math.max(a, v));
+const countWords = t => (t.match(/[A-Za-z’'-]+/g) || []).length;
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2400); }
+
+/* ---------- Detection engine ---------- */
+const AI_PHRASES = [
+  "delve","moreover","furthermore","additionally","crucial","landscape","tapestry","leverage","robust",
+  "multifaceted","realm","foster","pivotal","underscore","comprehensive","seamless","harness","intricate",
+  "nuanced","testament","in conclusion","overall","it is important to note","it's important to note",
+  "ever-evolving","groundbreaking","navigate","embark","paramount","showcase","vibrant","meticulous",
+  "transformative","notably","ultimately","in summary","in today's","plays a vital role","dive into"
+];
+function countPhrase(text, p){
+  const esc = p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const m = text.match(new RegExp('\\b'+esc+'\\b','gi')); return m ? m.length : 0;
+}
+
+const FEATURES = [
+  {key:'burst',        label:'Sentence rhythm',     w:.20, icon:'<path d="M3 12h3l2-6 3 12 3-9 2 3h5"/>',
+   desc:'Humans mix short and long sentences. AI text is often evenly paced.'},
+  {key:'diversity',    label:'Vocabulary diversity', w:.15, icon:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+   desc:'AI text tends to recycle a narrower vocabulary across the passage.'},
+  {key:'phrases',      label:'AI-typical phrasing',  w:.25, icon:'<path d="M4 20h16M7 16V8M12 16V4M17 16v-6"/>',
+   desc:'Stock words such as "delve", "moreover", "crucial", "landscape".'},
+  {key:'contractions', label:'Informal contractions', w:.12, icon:'<path d="M7 8h10M7 12h6M7 16h8"/><rect x="3" y="4" width="18" height="16" rx="3"/>',
+   desc:'Casual human writing uses "don\'t", "it\'s", "can\'t" far more often.'},
+  {key:'firstPerson',  label:'Personal voice',       w:.10, icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+   desc:'First-person language signals lived experience.'},
+  {key:'wordLen',      label:'Word formality',       w:.08, icon:'<path d="M4 6h16M4 12h10M4 18h7"/>',
+   desc:'Long average word length suggests polished, formal prose.'},
+  {key:'punct',        label:'Dashes & semicolons',  w:.10, icon:'<path d="M5 12h14M12 5v2M12 17v2"/>',
+   desc:'Heavy em-dash and semicolon use is common in generated text.'}
+];
+
+function analyze(text){
+  const words = text.toLowerCase().match(/[a-z’'-]+/g) || [];
+  const n = words.length;
+  const sents = text.split(/(?<=[.!?])\s+/).map(countWords).filter(l=>l>0);
+  const sMean = sents.reduce((a,b)=>a+b,0)/(sents.length||1);
+  const sSd = Math.sqrt(sents.reduce((a,b)=>a+(b-sMean)**2,0)/(sents.length||1));
+  const cv = sMean ? sSd/sMean : 0;
+
+  const W=50; let mattr;
+  if(n>=W){ let s=0,c=0; for(let i=0;i+W<=n;i++){ s+=new Set(words.slice(i,i+W)).size/W; c++; } mattr=s/c; }
+  else mattr = new Set(words).size/(n||1);
+
+  const per100 = x => n ? x/n*100 : 0;
+  const phraseHits = AI_PHRASES.reduce((a,p)=>a+countPhrase(text,p),0);
+  const contractions = words.filter(w=>/['’]/.test(w)).length;
+  const fp = words.filter(w=>["i","me","my","mine","we","our","us","i'm","i've","i'd"].includes(w)).length;
+  const avgLen = n ? words.reduce((a,w)=>a+w.length,0)/n : 0;
+  const dashes = (text.match(/—|--|;/g)||[]).length;
+
+  const raw = {
+    burst:        clamp(1 - cv/0.6),
+    diversity:    clamp((0.78 - mattr)/0.28),
+    phrases:      clamp(per100(phraseHits)/1.5),
+    contractions: clamp(1 - per100(contractions)/1.2),
+    firstPerson:  clamp(1 - per100(fp)/2.5),
+    wordLen:      clamp((avgLen-4.4)/1.6),
+    punct:        clamp(per100(dashes)/1.2)
+  };
+  const combined = FEATURES.reduce((a,f)=>a+raw[f.key]*f.w,0);
+  const prob = 1/(1+Math.exp(-9*(combined-0.5)));
+  return { prob, raw, n, sentences: sents.length, sMean, mattr, confidence: Math.abs(prob-0.5)*2 };
+}
+
+/* ---------- Rendering ---------- */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function iconSvg(inner){
+  const s = document.createElementNS(SVG_NS,'svg');
+  s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('fill','none'); s.setAttribute('stroke-width','2'); s.setAttribute('stroke-linecap','round');
+  s.innerHTML = inner; return s;
+}
+const VERDICT_ICON = {
+  ai:    '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/>',
+  human: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  mixed: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'
+};
+
+function countUp(node, to, ms=1400){
+  const t0 = performance.now();
+  (function step(now){
+    const p = Math.min(1,(now-t0)/ms), e = 1-Math.pow(1-p,3);
+    node.textContent = Math.round(to*e) + '%';
+    if(p<1) requestAnimationFrame(step);
+  })(t0);
+}
+
+function render(r){
+  const box = $('results');
+  $('emptyState').classList.add('hidden');
+  box.innerHTML = ''; box.classList.remove('hidden');
+
+  let verdict, color, kind;
+  if(r.prob >= .65){ verdict='Likely AI-generated'; color='#fb7185'; kind='ai'; }
+  else if(r.prob <= .35){ verdict='Likely human-written'; color='#34d399'; kind='human'; }
+  else { verdict='Mixed / uncertain'; color='#fbbf24'; kind='mixed'; }
+
+  // Gauge (SVG ring)
+  const R=92, C=2*Math.PI*R;
+  const gw = el('div','gauge-wrap');
+  gw.innerHTML = `
+    <svg viewBox="0 0 220 220">
+      <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${color}" stop-opacity=".55"/><stop offset="1" stop-color="${color}"/></linearGradient></defs>
+      <circle class="track" cx="110" cy="110" r="${R}" stroke-width="14" fill="none"/>
+      <circle id="prog" class="prog" cx="110" cy="110" r="${R}" stroke="url(#gg)" stroke-width="14" fill="none"
+        stroke-linecap="round" style="color:${color}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
+    </svg>`;
+  const center = el('div','gauge-center');
+  const num = el('b','', '0%'); center.appendChild(num); center.appendChild(el('small','','AI probability'));
+  gw.appendChild(center);
+  box.appendChild(gw);
+  requestAnimationFrame(()=>setTimeout(()=>{ $('prog').style.strokeDashoffset = C*(1-r.prob); }, 60));
+  countUp(num, Math.round(r.prob*100));
+
+  const vd = el('div','verdict'); vd.style.color = color;
+  vd.appendChild(iconSvg(VERDICT_ICON[kind]).cloneNode(true));
+  vd.lastChild.setAttribute('stroke', color);
+  vd.appendChild(el('span','',verdict));
+  box.appendChild(vd);
+  box.appendChild(el('div','sub', `Confidence ${Math.round(r.confidence*100)}%`));
+
+  const stats = el('div','stats');
+  [[r.n,'words'],[r.sentences,'sentences'],[r.sMean.toFixed(1),'avg sentence'],[r.mattr.toFixed(2),'vocab diversity']]
+    .forEach(([v,l])=>{ const s=el('div','stat'); s.appendChild(el('b','',String(v))); s.appendChild(el('span','',l)); stats.appendChild(s); });
+  box.appendChild(stats);
+
+  FEATURES.forEach((f,i)=>{
+    const v = r.raw[f.key];
+    const row = el('div','feat'); row.style.animation = `rise .6s ${.3+i*.07}s both`;
+    const fi = el('div','fi'); const ic = iconSvg(f.icon); fi.appendChild(ic); row.appendChild(fi);
+    const body = el('div','body');
+    const top = el('div','top'); top.appendChild(el('span','',f.label)); top.appendChild(el('em','',Math.round(v*100)+'% AI-like'));
+    body.appendChild(top);
+    const bar = el('div','bar'); const fill = el('i'); bar.appendChild(fill); body.appendChild(bar);
+    body.appendChild(el('small','',f.desc));
+    row.appendChild(body); box.appendChild(row);
+    setTimeout(()=>fill.style.width = (v*100)+'%', 500+i*70);
+  });
+
+  const legend = el('div','legend'); legend.appendChild(el('span','','← human-like')); legend.appendChild(el('span','','AI-like →'));
+  box.appendChild(legend);
+
+  if(r.n < 80) box.appendChild(el('div','note','Short text: results are less reliable. Try 150+ words for better accuracy.'));
+}
+
+/* ---------- Samples ---------- */
+const HUMAN_SAMPLE = `So I finally tried that new ramen place on 5th, and honestly? I was skeptical. The line was out the door and I almost left. But my friend dragged me in and I'm glad she did. The broth was rich, not too salty, and the noodles had this great bite. Mine came out a bit late, which was annoying, but the staff apologized and gave us extra gyoza. Would I go back? Yeah, probably. Just not on a Saturday. I can't deal with that crowd again, honestly. Anyway, that's my review. Your mileage may vary, I guess.`;
+const AI_SAMPLE = `Artificial intelligence plays a pivotal role in modern healthcare. Moreover, it offers a robust framework for enhancing diagnostic accuracy. Furthermore, the integration of machine learning enables clinicians to leverage vast amounts of data. Additionally, these systems foster more personalized treatment plans. It is important to note that the landscape of medical technology is rapidly evolving. In conclusion, a comprehensive approach that harnesses AI can deliver seamless, patient-centered care. Ultimately, stakeholders must navigate ethical considerations to realize its full potential.`;
+
+function loadSample(text){
+  const ta = $('input'); ta.value = text; updateCount();
+  ta.animate([{transform:'scale(.985)',opacity:.6},{transform:'scale(1)',opacity:1}],{duration:350,easing:'ease-out'});
+}
+$('sampleHuman').onclick = () => loadSample(HUMAN_SAMPLE);
+$('sampleAI').onclick = () => loadSample(AI_SAMPLE);
+$('clearBtn').onclick = () => {
+  $('input').value=''; updateCount();
+  $('results').classList.add('hidden'); $('results').innerHTML='';
+  $('emptyState').classList.remove('hidden');
+};
+
+$('fileInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => { $('input').value = ev.target.result; updateCount(); toast('Loaded ' + f.name); };
+  reader.readAsText(f);
+});
+
+function updateCount(){ $('wc').textContent = countWords($('input').value) + ' words'; }
+$('input').addEventListener('input', updateCount);
+
+/* ---------- Analyze ---------- */
+$('analyzeBtn').onclick = () => {
+  const text = $('input').value.trim();
+  if(countWords(text) < 20){
+    toast('Please enter at least 20 words to analyze.');
+    $('editor').animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:320});
+    return;
+  }
+  const btn = $('analyzeBtn');
+  btn.classList.add('loading'); btn.disabled = true; $('btnText').textContent = 'Scanning...';
+  $('editor').classList.add('scanning');
+  setTimeout(() => {
+    const r = analyze(text);
+    $('editor').classList.remove('scanning');
+    btn.classList.remove('loading'); btn.disabled = false; $('btnText').textContent = 'Analyze with PRO Detector';
+    render(r);
+  }, 1300);
+};
+
+updateCount();
+</script>
+</body>
+</html>
